@@ -1,0 +1,25 @@
+IP_VM = "192.168.56.110"
+LOGIN = "tbhuiyan"
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "cloud-image/debian-13"
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+  config.ssh.insert_key = true
+  config.vm.provider :libvirt do |libvirt|
+    libvirt.driver = "kvm"
+    libvirt.uri = 'qemu:///system'
+    libvirt.default_prefix = ""
+    libvirt.cpus = 2
+  end
+
+  config.vm.define "#{LOGIN}S" do |control|
+    control.vm.hostname = "#{LOGIN}S"
+    control.vm.network :private_network, ip: IP_VM
+    control.vm.provision "shell", inline: "rm -rf /home/vagrant/confs"
+    control.vm.provision "file", source: "./confs", destination: "./confs"
+    control.vm.provision "shell", path: "./scripts/init_server.sh", env:{ "IP_VM" => IP_VM }
+    control.vm.provider :libvirt do |libvirt|
+      libvirt.memory = 2048
+    end
+  end
+end
