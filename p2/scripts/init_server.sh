@@ -5,6 +5,8 @@ set -euo pipefail
 export DEBIAN_FRONTEND="noninteractive"
 
 PRIVATE_IFACE=$(ip -o -4 addr show | grep -F "${IP_VM}/" | awk '{print $2}' || true)
+TIMEOUT=60
+ELAPSED=0
 
 if [ -z "$PRIVATE_IFACE" ]; then
 	echo "Error: No interface with this IP: ${IP_VM}" >&2
@@ -26,4 +28,17 @@ else
 	echo "K3s is already installed"
 fi
 
-echo "Install sucessfull, server is ready"
+while ! kubectl get --raw /readyz >/dev/null 2>&1; do
+	if ((ELAPSED >= TIMEOUT)); then
+		echo "Error: K3s Api is not up after ${TIMEOUT}s" >&2
+		exit 1
+	fi
+	sleep 1
+	((ELAPSED++)) || true
+done
+
+kubectl apply -f /home/vagrant/confs/
+
+kubectl wait --for=condition=Available deployment --all --timeout=180s
+
+echo "Install successful, server is ready"
