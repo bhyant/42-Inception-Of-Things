@@ -5,6 +5,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND="noninteractive"
 
 CLUSTER_NAME="iot"
+K3S_IMAGE="rancher/k3s:v1.37.3-k3s1"
 K8S_VERSION="v1.37"
 
 if [[ "$EUID" -ne 0 || -z "${SUDO_USER:-}" || "${SUDO_USER:-}" == "root" ]]; then
@@ -54,7 +55,7 @@ fi
 
 if ! sudo -u "$SUDO_USER" -H k3d cluster get "$CLUSTER_NAME" >/dev/null 2>&1; then
 	echo "Creating k3d cluster ${CLUSTER_NAME}"
-	sudo -u "$SUDO_USER" -H k3d cluster create "$CLUSTER_NAME"
+	sudo -u "$SUDO_USER" -H k3d cluster create "$CLUSTER_NAME" --image "$K3S_IMAGE"
 else
 	echo "Cluster ${CLUSTER_NAME} already exists"
 fi
